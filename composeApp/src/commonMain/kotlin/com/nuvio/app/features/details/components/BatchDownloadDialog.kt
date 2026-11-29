@@ -476,13 +476,25 @@ private fun EpisodeSourcePlanRow(
                         val addon = item.streamCandidate.addonName.takeUnless { it.isNullOrBlank() }
                         val size = item.sizeBytes?.takeIf { it > 0 }?.let { formatBytes(it) }
                         val details = streamSourceSummary(badge, addon, size)
-                        Text(
-                            text = details.ifBlank { item.streamCandidate.name ?: stringResource(Res.string.downloads_stream_selected) },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        val fullSource = fullStreamSourceName(item.streamCandidate)
+                        if (details.isNotBlank()) {
+                            Text(
+                                text = details,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (fullSource.isNotBlank()) {
+                            Text(
+                                text = fullSource,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                     else -> {
                         Text(
@@ -556,8 +568,13 @@ private fun StreamOverrideDialog(
                     val size = StreamSourcePrefillSelector.sizeBytes(stream)?.let { formatBytes(it) }
                     val addon = stream.addonName
 
-                    val titleText = stream.streamLabel.ifBlank { stream.name ?: stringResource(Res.string.downloads_stream_fallback_title) }
-                    val subtitleText = streamSourceSummary(badge, addon, size)
+                    val fallbackLabel = stream.streamLabel.ifBlank { stream.name ?: stringResource(Res.string.downloads_stream_fallback_title) }
+                    val fullSource = fullStreamSourceName(stream).ifBlank { fallbackLabel }
+                    val metaParts = buildList {
+                        if (subtitleTextOrNull(badge, addon, size) != null) add(streamSourceSummary(badge, addon, size))
+                        if (fallbackLabel.isNotBlank() && fallbackLabel != fullSource) add(fallbackLabel)
+                    }
+                    val subtitleText = metaParts.joinToString(" • ")
 
                     Surface(
                         modifier = Modifier
@@ -580,12 +597,15 @@ private fun StreamOverrideDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
                                 Text(
-                                    text = titleText,
+                                    text = fullSource,
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
+                                    maxLines = 3,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 if (subtitleText.isNotBlank()) {
@@ -593,6 +613,8 @@ private fun StreamOverrideDialog(
                                         text = subtitleText,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = if (isCurrentSelection) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -647,6 +669,30 @@ private fun FindingSourceIndicator(compact: Boolean) {
             color = if (compact) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
         )
     }
+}
+
+
+private fun subtitleTextOrNull(badge: String?, addon: String?, size: String?): String? =
+    streamSourceSummary(badge, addon, size).takeIf { it.isNotBlank() }
+
+private fun fullStreamSourceName(stream: StreamItem): String {
+    val candidates = listOfNotNull(
+        stream.behaviorHints.filename,
+        stream.description,
+        stream.title,
+        stream.sourceName,
+        stream.name,
+    )
+    for (raw in candidates) {
+        val cleaned = raw
+            .lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .joinToString(" • ")
+            .trim()
+        if (cleaned.isNotBlank()) return cleaned
+    }
+    return ""
 }
 
 private fun streamSourceSummary(badge: String?, addon: String?, size: String?): String =
