@@ -32,6 +32,9 @@ jobs:
           rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
           cargo install cargo-ndk
       - name: Build Debug APK
+        env:
+          NUVIO_SUPABASE_URL: ${{ secrets.NUVIO_SUPABASE_URL }}
+          NUVIO_SUPABASE_ANON_KEY: ${{ secrets.NUVIO_SUPABASE_ANON_KEY }}
         run: |
           export PATH="$HOME/.cargo/bin:$PATH"
           ./gradlew :androidApp:assembleDebug -Pnuvio.android.distribution=full --no-daemon
