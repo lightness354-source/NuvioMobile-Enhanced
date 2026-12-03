@@ -10,9 +10,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: false
+      - name: Checkout branch via git
+        run: |
+          git init
+          git remote add origin https://github.com/lightness354-source/NuvioMobile-Enhanced.git
+          git config --global --add safe.directory "$PWD"
+          git fetch --depth=1 origin enhanced
+          git checkout -B enhanced FETCH_HEAD
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
