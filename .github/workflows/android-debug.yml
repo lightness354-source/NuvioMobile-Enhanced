@@ -26,8 +26,14 @@ jobs:
           echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
           echo "sdk.dir=/usr/local/lib/android/sdk" > local.properties
+      - name: Install cargo-ndk
+        run: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          cargo install cargo-ndk
       - name: Build Debug APK
-        run: ./gradlew :androidApp:assembleDebug -Pnuvio.android.distribution=full --no-daemon --stacktrace
+        run: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          ./gradlew :androidApp:assembleDebug -Pnuvio.android.distribution=full --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: nuvio-android-debug-apk

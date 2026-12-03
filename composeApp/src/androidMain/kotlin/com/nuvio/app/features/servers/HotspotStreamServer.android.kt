@@ -269,9 +269,9 @@ internal class HotspotStreamServer(
 
         var toSkip = offset
         while (toSkip > 0L) {
-            val skipped = stream.skip(toSkip)
+            val skipped = stream?.skip(toSkip) ?: 0L
             if (skipped <= 0L) {
-                if (stream.read() == -1) break
+                if ((stream?.read() ?: -1) == -1) break
                 toSkip -= 1L
             } else {
                 toSkip -= skipped
