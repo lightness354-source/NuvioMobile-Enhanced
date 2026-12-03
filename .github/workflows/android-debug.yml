@@ -35,8 +35,9 @@ jobs:
         run: |
           export PATH="$HOME/.cargo/bin:$PATH"
           ./gradlew :androidApp:assembleDebug -Pnuvio.android.distribution=full --no-daemon
-          find . -path "*/build/outputs/apk/*.apk" -ls
+          mkdir -p dist
+          find androidApp/build/outputs/apk -name "*.apk" -exec cp -v {} dist/ \;
       - uses: actions/upload-artifact@v4
         with:
           name: nuvio-android-debug-apk
-          path: '**/build/outputs/apk/*.apk'
+          path: dist/*.apk
