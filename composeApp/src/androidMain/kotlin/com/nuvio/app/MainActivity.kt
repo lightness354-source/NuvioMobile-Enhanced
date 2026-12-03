@@ -66,6 +66,8 @@ import com.nuvio.app.features.profiles.ProfilePinCacheStorage
 import com.nuvio.app.features.profiles.ProfileStorage
 import com.nuvio.app.features.search.DiscoverSelectionStorage
 import com.nuvio.app.features.search.SearchHistoryStorage
+import com.nuvio.app.features.downloads.DownloadsCodec
+import com.nuvio.app.features.servers.HotspotStreamServer
 import com.nuvio.app.features.servers.ServerStorage
 import com.nuvio.app.features.settings.ProfileTitleFactsStorage
 import com.nuvio.app.features.settings.SentrySettingsStorage
@@ -195,6 +197,21 @@ open class MainActivity : AppCompatActivity() {
         CollectionMobileSettingsStorage.initialize(applicationContext)
         CollectionStorage.initialize(applicationContext)
         DownloadsStorage.initialize(applicationContext)
+        val hotspotServer = HotspotStreamServer(applicationContext).apply {
+            val playable = DownloadsStorage.loadPayload()?.let {
+                DownloadsCodec.decodePayload(it).items.filter { item -> item.isPlayable && !item.localFileUri.isNullOrBlank() }
+            }.orEmpty()
+            registerMedia(
+                playable.map {
+                    HotspotStreamServer.MediaEntry(
+                        id = it.id,
+                        uriString = it.localFileUri!!,
+                        displayName = it.fileName,
+                    )
+                }
+            )
+            start()
+        }
         DownloadsStoragePlatform.initialize(applicationContext)
         DownloadsPlatformDownloader.initialize(applicationContext)
         DownloadsLiveStatusPlatform.initialize(applicationContext)
