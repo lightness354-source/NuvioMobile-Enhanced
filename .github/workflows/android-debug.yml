@@ -27,7 +27,7 @@ jobs:
           echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
           echo "sdk.dir=/usr/local/lib/android/sdk" > local.properties
       - name: Build Debug APK
-        run: ./gradlew :androidApp:assembleDebug -Pnuvio.android.distribution=full --no-daemon
+        run: ./gradlew :androidApp:assembleDebug -Pnuvio.android.distribution=full --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: nuvio-android-debug-apk
