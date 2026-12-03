@@ -27,14 +27,11 @@ jobs:
           echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=/usr/local/lib/android/sdk/ndk/28.2.13676358" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=/usr/local/lib/android/sdk/ndk/28.2.13676358" >> "$GITHUB_ENV"
-          echo "sdk.dir=/usr/local/lib/android/sdk" > local.properties
+          printf 'sdk.dir=/usr/local/lib/android/sdk\nNUVIO_SUPABASE_URL=%s\nNUVIO_SUPABASE_ANON_KEY=%s\n' "${{ secrets.NUVIO_SUPABASE_URL }}" "${{ secrets.NUVIO_SUPABASE_ANON_KEY }}" > local.properties
           export PATH="$HOME/.cargo/bin:$PATH"
           rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
           cargo install cargo-ndk
       - name: Build Debug APK
-        env:
-          NUVIO_SUPABASE_URL: ${{ secrets.NUVIO_SUPABASE_URL }}
-          NUVIO_SUPABASE_ANON_KEY: ${{ secrets.NUVIO_SUPABASE_ANON_KEY }}
         run: |
           export PATH="$HOME/.cargo/bin:$PATH"
           ./gradlew :androidApp:assembleDebug -Pnuvio.android.distribution=full --no-daemon
