@@ -32,9 +32,12 @@ jobs:
           rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
           cargo install cargo-ndk
       - name: Build Debug APK
+        env:
+          GRADLE_OPTS: \"-Xmx3g -XX:MaxMetaspaceSize=768m -XX:+UseG1GC\"
+          _JAVA_OPTIONS: \"-Xmx3g -XX:MaxMetaspaceSize=768m -XX:+UseG1GC\"
         run: |
-          export PATH="$HOME/.cargo/bin:$PATH"
-          ./gradlew :androidApp:assembleDebug -Pnuvio.android.distribution=full --no-daemon
+          export PATH=\"$HOME/.cargo/bin:$PATH\"
+          ./gradlew :androidApp:assembleDebug -Pnuvio.android.distribution=full --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=\"-Xmx3g -XX:MaxMetaspaceSize=768m -XX:+UseG1GC\" -Dkotlin.daemon.jvmargs=\"-Xmx1536m\"
           mkdir -p dist
           find androidApp/build/outputs/apk -name "*.apk" -exec cp -v {} dist/ \;
       - uses: actions/upload-artifact@v4
