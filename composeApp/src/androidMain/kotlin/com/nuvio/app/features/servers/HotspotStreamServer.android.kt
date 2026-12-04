@@ -184,14 +184,14 @@ internal class HotspotStreamServer(
             val resolvedBase = resolveRequestBaseUrl(hostHeader)
 
             if (rawPath.startsWith("/stream/movie/") && rawPath.endsWith(".json")) {
-                val movieId = rawPath.removePrefix("/stream/movie/").removeSuffix(".json")
+                val movieId = java.net.URLDecoder.decode(rawPath.removePrefix("/stream/movie/").removeSuffix(".json"), "UTF-8")
                 val payload = json.encodeToString(StremioStreamsResponse(findMovieStreams(movieId, resolvedBase)))
                 writeJsonResponse(client, 200, "OK", payload, method == "HEAD")
                 return
             }
 
             if (rawPath.startsWith("/stream/series/") && rawPath.endsWith(".json")) {
-                val seriesId = rawPath.removePrefix("/stream/series/").removeSuffix(".json")
+                val seriesId = java.net.URLDecoder.decode(rawPath.removePrefix("/stream/series/").removeSuffix(".json"), "UTF-8")
                 val payload = json.encodeToString(StremioStreamsResponse(findSeriesStreams(seriesId, resolvedBase)))
                 writeJsonResponse(client, 200, "OK", payload, method == "HEAD")
                 return
