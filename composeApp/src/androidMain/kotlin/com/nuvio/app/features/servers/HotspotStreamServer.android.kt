@@ -64,27 +64,27 @@ internal class HotspotStreamServer(
 
     fun hotspotIpAddress(): String? {
         val interfaces = NetworkInterface.getNetworkInterfaces() ?: return null
+        val hotspotIps = mutableListOf<String>()
+        val lanIps = mutableListOf<String>()
         val fallbackIps = mutableListOf<String>()
         for (intf in interfaces) {
             if (!intf.isUp || intf.isLoopback) continue
             val name = intf.name.lowercase()
-            val isHotspotOrLan = name.contains("wlan") ||
-                name.contains("ap") ||
-                name.contains("rndis") ||
-                name.contains("swlan") ||
-                name.contains("eth")
-
+            if (name.startsWith("tun") || name.startsWith("ppp") || name.startsWith("rmnet") || name.startsWith("ccmni")) continue
             val addresses = intf.inetAddresses
             while (addresses.hasMoreElements()) {
                 val addr: InetAddress = addresses.nextElement()
                 if (addr is Inet4Address && !addr.isLoopbackAddress && !addr.isLinkLocalAddress) {
                     val ip = addr.hostAddress ?: continue
-                    if (isHotspotOrLan) return ip
-                    fallbackIps.add(ip)
+                    when {
+                        name.contains("swlan") || name.contains("ap") || name.contains("softap") || ip.startsWith("192.168.43.") || ip.startsWith("172.20.10.") -> hotspotIps.add(ip)
+                        name.contains("wlan") || name.contains("eth") || name.contains("rndis") -> lanIps.add(ip)
+                        else -> fallbackIps.add(ip)
+                    }
                 }
             }
         }
-        return fallbackIps.firstOrNull()
+        return hotspotIps.firstOrNull() ?: lanIps.firstOrNull() ?: fallbackIps.firstOrNull()
     }
 
     fun baseUrl(): String? {
@@ -290,6 +290,8 @@ internal class HotspotStreamServer(
                 val keys = setOf(
                     item.parentMetaId.trim().lowercase(),
                     item.videoId.substringBefore(':').trim().lowercase(),
+                    item.id.substringBefore(':').trim().lowercase(),
+                    item.id.trim().lowercase(),
                 )
                 seriesId in keys
             }
