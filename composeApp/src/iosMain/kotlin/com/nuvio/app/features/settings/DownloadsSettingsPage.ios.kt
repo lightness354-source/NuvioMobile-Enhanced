@@ -58,6 +58,11 @@ internal actual fun formatUriForDisplay(uri: String): String {
     return url.lastPathComponent ?: uri
 }
 
+@Composable
+internal actual fun LocalAddonServerRow(isTablet: Boolean) {
+    // Local LAN hotspot server runs on Android only.
+}
+
 private class DownloadLocationDocumentPickerDelegate(
     private val onPicked: (NSURL) -> Unit,
     private val onDismissed: () -> Unit,

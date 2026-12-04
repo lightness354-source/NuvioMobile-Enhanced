@@ -198,6 +198,8 @@ internal fun LazyListScope.downloadsSettingsContent(
                         onClick = { DownloadsSettingsRepository.setDownloadLocationUri(null) },
                     )
                 }
+                SettingsGroupDivider(isTablet = isTablet)
+                LocalAddonServerRow(isTablet = isTablet)
             }
         }
 
@@ -303,6 +305,9 @@ internal expect fun DownloadLocationPicker(
 )
 
 internal expect fun formatUriForDisplay(uri: String): String
+
+@Composable
+internal expect fun LocalAddonServerRow(isTablet: Boolean)
 
 /** A settings row for a download concurrency limit, with its own picker dialog. */
 @Composable
