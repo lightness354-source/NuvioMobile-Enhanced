@@ -53,8 +53,7 @@ internal actual fun LocalAddonServerRow(isTablet: Boolean) {
         ?: "Connect to Wi-Fi or hotspot to get local addon URL (port ${HotspotStreamServer.DEFAULT_PORT})"
 
     SettingsClickableRow(
-        title = "Local LAN Stremio Addon",
-        description = description,
+        title = if (manifestUrl != null) "Local LAN Stremio Addon ($manifestUrl)" else "Local LAN Stremio Addon",
         isTablet = isTablet,
         onClick = {
             if (manifestUrl != null) {
