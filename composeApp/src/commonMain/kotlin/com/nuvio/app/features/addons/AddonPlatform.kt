@@ -45,3 +45,5 @@ expect suspend fun httpRequestRaw(
     /** When present, sends these bytes verbatim instead of UTF-8 encoding [body]. */
     bodyBytes: ByteArray? = null,
 ): RawHttpResponse
+
+internal expect fun builtInLocalAddonUrls(): List<String>

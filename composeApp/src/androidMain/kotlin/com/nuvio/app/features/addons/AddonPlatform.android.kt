@@ -392,3 +392,5 @@ actual suspend fun httpRequestRaw(
             cancelHandle?.dispose()
         }
     }
+
+internal actual fun builtInLocalAddonUrls(): List<String> = emptyList()

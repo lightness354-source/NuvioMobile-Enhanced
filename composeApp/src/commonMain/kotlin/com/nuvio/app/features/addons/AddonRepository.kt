@@ -81,7 +81,7 @@ object AddonRepository {
         currentProfileId = effectiveProfileId
         log.d { "initialize() — loading local addons for profile $currentProfileId" }
 
-        val storedUrls = dedupeManifestUrls(AddonStorage.loadInstalledAddonUrls(currentProfileId))
+        val storedUrls = dedupeManifestUrls(builtInLocalAddonUrls() + AddonStorage.loadInstalledAddonUrls(currentProfileId))
         val enabledByUrl = loadLocalEnabledStates()
         log.d { "initialize() — local addon count: ${storedUrls.size}" }
         InAppLogger.info("Addons/Repository", "initialize profile=$currentProfileId localAddons=${storedUrls.size}")
@@ -194,17 +194,19 @@ object AddonRepository {
                 if (localUrls.isNotEmpty()) {
                     log.w { "pullFromServer() — remote empty while local has ${localUrls.size} addons; preserving local addons" }
                     val enabledByUrl = loadLocalEnabledStates()
+                    val builtInUrls = builtInLocalAddonUrls()
+                    val mergedLocal = dedupeManifestUrls(builtInUrls + localUrls)
                     val existingByUrl = _uiState.value.addons.associateBy(ManagedAddon::manifestUrl)
                     _uiState.value = AddonsUiState(
-                        addons = localUrls.map { url ->
+                        addons = mergedLocal.map { url ->
                             existingByUrl[url].toPendingAddon(
                                 manifestUrl = url,
-                                enabled = enabledByUrl[url],
+                                enabled = if (url in builtInUrls) true else enabledByUrl[url],
                             )
                         },
                     )
                     persist()
-                    localUrls.forEach { url ->
+                    mergedLocal.forEach { url ->
                         val existing = existingByUrl[url]
                         val addon = _uiState.value.addons.firstOrNull { it.manifestUrl == url }
                         if (addon?.enabled == true && (existing == null || (addon.manifest == null && !addon.isRefreshing))) {
@@ -217,19 +219,21 @@ object AddonRepository {
                 }
             }
 
+            val builtInUrls = builtInLocalAddonUrls()
+            val mergedUrls = dedupeManifestUrls(builtInUrls + urls)
             val existingByUrl = _uiState.value.addons.associateBy(ManagedAddon::manifestUrl)
             _uiState.value = AddonsUiState(
-                addons = urls.map { url ->
+                addons = mergedUrls.map { url ->
                     val row = rowsByUrl[url]
                     existingByUrl[url].toPendingAddon(
                         manifestUrl = url,
                         userSetName = row?.name?.takeIf { it.isNotBlank() },
-                        enabled = row?.enabled,
+                        enabled = if (url in builtInUrls) true else row?.enabled,
                     )
                 },
             )
             persist()
-            urls.forEach { url ->
+            mergedUrls.forEach { url ->
                 val existing = existingByUrl[url]
                 val addon = _uiState.value.addons.firstOrNull { it.manifestUrl == url }
                 if (addon?.enabled == true && (existing == null || (addon.manifest == null && !addon.isRefreshing))) {
@@ -487,7 +491,9 @@ object AddonRepository {
             return
         }
         val profileId = currentProfileId
+        val builtInSet = builtInLocalAddonUrls().toSet()
         val addons = _uiState.value.addons
+            .filterNot { it.manifestUrl in builtInSet }
             .distinctBy { it.manifestUrl }
             .mapIndexed { index, addon ->
                 AddonPushItem(
@@ -549,7 +555,8 @@ object AddonRepository {
     }
 
     private fun persist() {
-        val addons = _uiState.value.addons
+        val builtInSet = builtInLocalAddonUrls().toSet()
+        val addons = _uiState.value.addons.filterNot { it.manifestUrl in builtInSet }
         AddonStorage.saveInstalledAddonUrls(
             currentProfileId,
             dedupeManifestUrls(addons.map { it.manifestUrl }),
