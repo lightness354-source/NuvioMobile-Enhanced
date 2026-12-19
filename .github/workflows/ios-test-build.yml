@@ -72,13 +72,18 @@ jobs:
           xcrun --sdk iphoneos --show-sdk-version
 
       - name: Configure runtime properties
-        if: env.RELEASE_PROPERTIES_BASE64 != ''
         run: |
-          printf '%s' "${RELEASE_PROPERTIES_BASE64}" | base64 --decode > local.properties
+          [[ -n "${RELEASE_PROPERTIES_BASE64}" ]] || { echo "EMPTY SECRET"; exit 1; }
+          printf '%s' "${RELEASE_PROPERTIES_BASE64}" | tr -d '[:space:]' | base64 --decode | tr -d '\r' > local.properties
           sed -i '' -E '/^[[:space:]]*(sdk\.dir|NUVIO_RELEASE_STORE_FILE)[[:space:]]*=/d' local.properties
+          printf '\n' >> local.properties
           if [[ -n "${CONTRIBUTIONS_URL}" ]]; then
             printf 'CONTRIBUTIONS_URL=%s\n' "${CONTRIBUTIONS_URL}" >> local.properties
           fi
+          awk '/^[A-Za-z_][A-Za-z0-9_]*=/{split($0,a,"="); print "KEY:",a[1],"len="length($0)-length(a[1])-1}' local.properties
+          if grep -Eq '^NUVIO_SUPABASE_.*CONTRIBUTIONS_URL' local.properties; then echo "GLUED LINE"; exit 1; fi
+          grep -Eq '^NUVIO_SUPABASE_URL[[:space:]]*=[[:space:]]*https://[^[:space:]]+' local.properties || { echo "BAD OR MISSING URL"; exit 1; }
+          grep -Eq '^NUVIO_SUPABASE_ANON_KEY[[:space:]]*=[[:space:]]*[^[:space:]]+' local.properties || { echo "MISSING KEY"; exit 1; }
 
       - name: Constrain Gradle memory for the hosted runner
         run: |
