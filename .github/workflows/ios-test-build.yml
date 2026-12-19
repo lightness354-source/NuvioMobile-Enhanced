@@ -77,14 +77,22 @@ jobs:
           printf '%s' "${RELEASE_PROPERTIES_BASE64}" | tr -d '[:space:]' | base64 --decode | tr -d '\r' > local.properties
           sed -i '' -E '/^[[:space:]]*(sdk\.dir|NUVIO_RELEASE_STORE_FILE)[[:space:]]*=/d' local.properties
           printf '\n' >> local.properties
+          if ! grep -Eq '^[[:space:]]*NUVIO_SUPABASE_URL[[:space:]]*=' local.properties && grep -Eq '^[[:space:]]*SUPABASE_URL[[:space:]]*=' local.properties; then
+            sed -n -E 's/^[[:space:]]*SUPABASE_URL[[:space:]]*=[[:space:]]*/NUVIO_SUPABASE_URL=/p' local.properties | head -n 1 >> local.properties
+            echo "Mapped SUPABASE_URL -> NUVIO_SUPABASE_URL"
+          fi
+          if ! grep -Eq '^[[:space:]]*NUVIO_SUPABASE_ANON_KEY[[:space:]]*=' local.properties && grep -Eq '^[[:space:]]*SUPABASE_ANON_KEY[[:space:]]*=' local.properties; then
+            sed -n -E 's/^[[:space:]]*SUPABASE_ANON_KEY[[:space:]]*=[[:space:]]*/NUVIO_SUPABASE_ANON_KEY=/p' local.properties | head -n 1 >> local.properties
+            echo "Mapped SUPABASE_ANON_KEY -> NUVIO_SUPABASE_ANON_KEY"
+          fi
+          printf '\n' >> local.properties
           if [[ -n "${CONTRIBUTIONS_URL}" ]]; then
             printf 'CONTRIBUTIONS_URL=%s\n' "${CONTRIBUTIONS_URL}" >> local.properties
           fi
-          awk '/^[A-Za-z_][A-Za-z0-9_]*=/{split($0,a,"="); print "KEY:",a[1],"len="length($0)-length(a[1])-1}' local.properties
-          if grep -Eq '^NUVIO_SUPABASE_.*CONTRIBUTIONS_URL' local.properties; then echo "GLUED LINE"; exit 1; fi
-          grep -Eq '^NUVIO_SUPABASE_URL[[:space:]]*=[[:space:]]*https://[^[:space:]]+' local.properties || { echo "BAD OR MISSING URL"; exit 1; }
-          grep -Eq '^NUVIO_SUPABASE_ANON_KEY[[:space:]]*=[[:space:]]*[^[:space:]]+' local.properties || { echo "MISSING KEY"; exit 1; }
-
+          awk '/^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=/{sub(/^[[:space:]]*/,""); split($0,a,"="); k=a[1]; sub(/[[:space:]]*$/,"",k); print "KEY:",k,"len="length($0)-index($0,"=")}' local.properties
+          if grep -Eq 'SUPABASE_.*CONTRIBUTIONS_URL' local.properties; then echo "GLUED LINE"; exit 1; fi
+          grep -Eq '^[[:space:]]*NUVIO_SUPABASE_URL[[:space:]]*=[[:space:]]*https://[^[:space:]]+' local.properties || { echo "BAD OR MISSING URL"; exit 1; }
+          grep -Eq '^[[:space:]]*NUVIO_SUPABASE_ANON_KEY[[:space:]]*=[[:space:]]*[^[:space:]]+' local.properties || { echo "MISSING KEY"; exit 1; }
       - name: Constrain Gradle memory for the hosted runner
         run: |
           gradle_user_home="${GRADLE_USER_HOME:-${HOME}/.gradle}"
