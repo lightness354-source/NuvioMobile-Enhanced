@@ -59,6 +59,8 @@
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
 	</dict>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
@@ -85,5 +87,10 @@
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_nuvio-lan._tcp</string>
+		<string>_http._tcp</string>
+	</array>
 </dict>
 </plist>

@@ -24,6 +24,9 @@
         </intent>
     </queries>
 
+        <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+
     <application
         android:name="com.nuvio.app.NuvioApplication"
         android:allowBackup="false"
@@ -234,6 +237,10 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+            <service
+            android:name="com.nuvio.app.features.servers.HotspotServerService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
     </application>
 
 </manifest>
