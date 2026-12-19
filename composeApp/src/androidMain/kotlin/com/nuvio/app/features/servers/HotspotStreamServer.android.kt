@@ -1,6 +1,11 @@
 package com.nuvio.app.features.servers
 
 import android.content.Context
+import java.util.concurrent.TimeUnit
+import android.net.wifi.WifiManager
+import android.net.NetworkRequest
+import android.net.Network
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
@@ -42,6 +47,10 @@ internal class HotspotStreamServer private constructor(
     @Volatile private var serverSocket: ServerSocket? = null
     private var nsdManager: NsdManager? = null
     private var nsdListener: NsdManager.RegistrationListener? = null
+    private val mdnsScheduler = Executors.newSingleThreadScheduledExecutor()
+    private var netCallback: ConnectivityManager.NetworkCallback? = null
+    private var multicastLock: WifiManager.MulticastLock? = null
+    @Volatile private var mdnsRefreshPending = false
 
     init { activeInstance = this }
 
@@ -122,7 +131,9 @@ internal class HotspotStreamServer private constructor(
         } catch (_: Exception) { return false }
         serverSocket = socket
         running.set(true)
+        acquireMulticastLock()
         registerMdns()
+        registerNetCallback()
         executor.execute {
             while (running.get()) {
                 try {
@@ -137,7 +148,9 @@ internal class HotspotStreamServer private constructor(
     @Synchronized
     fun stop() {
         running.set(false)
+        unregisterNetCallback()
         unregisterMdns()
+        releaseMulticastLock()
         try { serverSocket?.close() } catch (_: Exception) {}
         serverSocket = null
     }
@@ -165,6 +178,55 @@ internal class HotspotStreamServer private constructor(
             val mgr = nsdManager; val listener = nsdListener
             if (mgr != null && listener != null) mgr.unregisterService(listener)
         } catch (_: Throwable) {} finally { nsdListener = null }
+    }
+
+    private fun acquireMulticastLock() {
+        try {
+            if (multicastLock?.isHeld == true) return
+            val wm = appContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return
+            multicastLock = wm.createMulticastLock("Nuvio::MdnsLock").apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        } catch (_: Throwable) {}
+    }
+
+    private fun releaseMulticastLock() {
+        try { if (multicastLock?.isHeld == true) multicastLock?.release() } catch (_: Throwable) {}
+        multicastLock = null
+    }
+
+    private fun registerNetCallback() {
+        try {
+            if (netCallback != null) return
+            val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+            val cb = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) { scheduleMdnsRefresh() }
+                override fun onLost(network: Network) { scheduleMdnsRefresh() }
+                override fun onLinkPropertiesChanged(network: Network, linkProperties: android.net.LinkProperties) {
+                    scheduleMdnsRefresh()
+                }
+            }
+            cm.registerNetworkCallback(NetworkRequest.Builder().build(), cb)
+            netCallback = cb
+        } catch (_: Throwable) {}
+    }
+
+    private fun unregisterNetCallback() {
+        try {
+            val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            val cb = netCallback
+            if (cm != null && cb != null) cm.unregisterNetworkCallback(cb)
+        } catch (_: Throwable) {} finally { netCallback = null }
+    }
+
+    private fun scheduleMdnsRefresh() {
+        if (!running.get() || mdnsRefreshPending) return
+        mdnsRefreshPending = true
+        mdnsScheduler.schedule({
+            mdnsRefreshPending = false
+            if (running.get()) { unregisterMdns(); registerMdns() }
+        }, 1500, TimeUnit.MILLISECONDS)
     }
 
     private fun handleClient(socket: Socket) {
